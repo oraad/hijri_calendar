@@ -3,14 +3,20 @@
 import datetime as dt
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from hijridate import Hijri
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 
+from custom_components.hijri_calendar.calendar_common import scan_days
+from custom_components.hijri_calendar.const import DAY_BOUNDARY_SUNSET
 from custom_components.hijri_calendar.helpers import (
     format_hijri_dict,
     gregorian_to_hijri,
     hijri_to_gregorian,
     parse_hijri_date,
+    resolve_effective_gregorian_date,
 )
 from custom_components.hijri_calendar.hijridate_locale import hijridate_language
 
@@ -78,3 +84,77 @@ def test_parse_invalid_hijri_date() -> None:
     """Test invalid dates raise HomeAssistantError."""
     with pytest.raises(HomeAssistantError):
         parse_hijri_date("not-a-date")
+
+
+BEIRUT_LATITUDE = 33.89
+BEIRUT_LONGITUDE = 35.5
+SUNSET_TODAY = dt.date(2026, 2, 18)
+
+
+@pytest.fixture
+async def beirut(hass: HomeAssistant) -> None:
+    """Place Home Assistant in Beirut, where sunset is around 17:20 in February."""
+    hass.config.latitude = BEIRUT_LATITUDE
+    hass.config.longitude = BEIRUT_LONGITUDE
+    await hass.config.async_set_time_zone("Asia/Beirut")
+
+
+def _local(day: dt.date, hour: int) -> dt.datetime:
+    return dt_util.as_local(
+        dt.datetime.combine(day, dt.time(hour), tzinfo=dt_util.get_default_time_zone())
+    )
+
+
+@pytest.mark.usefixtures("beirut")
+@pytest.mark.parametrize(
+    ("now_hour", "reference_day", "expected"),
+    [
+        pytest.param(20, dt.date(2026, 2, 10), dt.date(2026, 2, 10), id="past_day"),
+        pytest.param(12, None, SUNSET_TODAY, id="today_before_sunset"),
+        pytest.param(20, None, dt.date(2026, 2, 19), id="today_after_sunset"),
+        pytest.param(20, dt.date(2026, 2, 25), dt.date(2026, 2, 25), id="future_day"),
+    ],
+)
+def test_resolve_effective_date_sunset(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    now_hour: int,
+    reference_day: dt.date | None,
+    expected: dt.date,
+) -> None:
+    """Test the sunset boundary compares the reference time, not the clock."""
+    freezer.move_to(_local(SUNSET_TODAY, now_hour))
+    reference = (
+        None
+        if reference_day is None
+        else dt_util.start_of_local_day(_local(reference_day, 0))
+    )
+
+    assert (
+        resolve_effective_gregorian_date(
+            hass, DAY_BOUNDARY_SUNSET, 0, reference=reference
+        )
+        == expected
+    )
+
+
+@pytest.mark.usefixtures("beirut")
+def test_scan_days_sunset_today_and_tomorrow_differ(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test calendar days after today's sunset keep consecutive Hijri dates."""
+    freezer.move_to(_local(SUNSET_TODAY, 20))
+
+    days = scan_days(
+        hass,
+        DAY_BOUNDARY_SUNSET,
+        0,
+        SUNSET_TODAY,
+        SUNSET_TODAY + dt.timedelta(days=1),
+    )
+
+    assert [day.gregorian_date for day in days] == [
+        SUNSET_TODAY,
+        SUNSET_TODAY + dt.timedelta(days=1),
+    ]
+    assert days[1].hijri_day != days[0].hijri_day
