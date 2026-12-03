@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
-
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -39,7 +37,6 @@ INFO_SENSORS: tuple[SensorEntityDescription, ...] = (
         key="date",
         translation_key="hijri_date",
         icon="mdi:calendar-star",
-        device_class=SensorDeviceClass.DATE,
     ),
     SensorEntityDescription(
         key="holiday",
@@ -77,10 +74,12 @@ INFO_SENSORS: tuple[SensorEntityDescription, ...] = (
 )
 
 
-def _native_value(data: HijriCalendarData, key: str) -> dt.date | str | int:
+def _native_value(data: HijriCalendarData, key: str) -> str | int:
     """Return native state for a sensor key."""
     if key == "date":
-        return dt.date(data.hijri.year, data.hijri.month, data.hijri.day)
+        # A Hijri date is not a Gregorian date (e.g. 1447-02-29), so it is
+        # exposed as its ISO text instead of a date-class state.
+        return data.hijri.isoformat()
     if key == "holiday":
         holidays = get_holidays(data.hijri)
         return HOLIDAY_NONE if not holidays else holidays[0].id
@@ -158,7 +157,7 @@ class HijriCalendarSensor(HijriCalendarSunsetEntity, SensorEntity):
     entity_description: SensorEntityDescription
 
     @property
-    def native_value(self) -> dt.date | str | int:
+    def native_value(self) -> str | int:
         """Return the state of the sensor."""
         return _native_value(self.coordinator.data, self.entity_description.key)
 

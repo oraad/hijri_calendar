@@ -56,7 +56,7 @@ Copy `custom_components/hijri_calendar` into your Home Assistant `custom_compone
    - **Language** — integration UI, holiday names, calendar descriptions, and formatted date text (see [Supported languages](#supported-languages) below)
    - **Day boundary**: local midnight or after sunset
 
-The Hijri date sensor state stays in ISO format (`1446-10-15`) for automations. For display, use attributes:
+The Hijri date sensor state stays in ISO format (`1446-10-15`) for automations. It is a text state (no `date` device class), because a Hijri date such as `1447-02-29` is not a valid Gregorian date; the Gregorian date is available in the `gregorian_date` attribute. For display, use attributes:
 
 - `formatted` — localized date with Western digits (e.g. `15 Shawwal 1446 AH` or `15 شوال 1446 هـ`)
 - `formatted_eastern` — same text with Eastern Arabic numerals (e.g. `١٥ شوال ١٤٤٦ هـ`)
