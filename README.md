@@ -1,75 +1,80 @@
 # Hijri Calendar
 
-Home Assistant custom integration for the Islamic (Hijri) calendar using the [Umm al-Qura](https://hijridate.readthedocs.io/) calendar via [hijridate](https://pypi.org/project/hijridate/).
+Hijri Calendar adds the Islamic (Hijri) calendar to Home Assistant. It calculates dates with the [Umm al-Qura](https://hijridate.readthedocs.io/) calendar through the [hijridate](https://pypi.org/project/hijridate/) library, and it provides a Hijri date sensor, holiday and Ramadan/Eid/Hajj sensors, three calendars, and services to convert dates and align with local moon-sighting announcements.
+
+Use it, for example, to show today's Hijri date on a dashboard, or to switch scenes when Ramadan or Eid starts.
 
 <!-- ha-marketplace:exclude-start -->
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
-<!-- ha-marketplace:exclude-end -->
 [![homeassistant](https://img.shields.io/badge/Home%20Assistant-2026.3.0+-blue.svg)](https://www.home-assistant.io/)
 [![quality scale](https://img.shields.io/badge/quality%20scale-platinum%20(self--assessed)-99d0ff.svg)](https://www.home-assistant.io/docs/quality_scale/)
 
-## Features
-
-- **Sensors**: current Hijri date (with attributes), active holidays, days in month/year, days until Ramadan/Eid (disabled by default)
-- **Binary sensors**: Ramadan, Eid al-Fitr, Eid al-Adha, Hajj season
-- **Calendar**: Observances, Islamic history, and month-starts calendars with localized descriptions and reference links
-- **Services**: convert between Hijri and Gregorian, calibrate day offset (relative ±2 or announced Hijri date), set day offset directly
-- **Options**: configurable day offset for local moon-sighting differences
-- **Day boundary**: roll the Hijri day at local midnight (default) or after sunset
-
 ## Installation
 
-### Prerequisites
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=oraad&repository=hijri_calendar&category=integration)
 
-- Home Assistant **2026.3.0** or newer
-- [HACS](https://hacs.xyz/) installed (only for the HACS install below)
+The badge above opens the repository in HACS before Home Assistant 2026.11 and in the Marketplace from 2026.11. The Marketplace is HACS built into Home Assistant 2026.11 and newer. From 2026.11 Home Assistant blocks the old HACS custom integration, so use the Marketplace there.
 
-<!-- ha-marketplace:exclude-start -->
-### HACS (recommended)
+### Marketplace (Home Assistant 2026.11 or newer, recommended)
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=oraad&repository=hijri_calendar&category=integration)
+1. Open the [repository in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=oraad&repository=hijri_calendar&category=integration), or go to **Settings → Marketplace**.
+2. If **Hijri Calendar** is not listed, add the repository `oraad/hijri_calendar` with category **Integration**.
+3. Install **Hijri Calendar**, and restart Home Assistant if asked.
+4. Continue with [Configuration](#configuration).
 
-[![Open your Home Assistant instance and install this integration in HACS.](https://my.home-assistant.io/badges/hacs_integration.svg)](https://my.home-assistant.io/redirect/hacs_integration/?domain=hijri_calendar)
+### HACS (Home Assistant older than 2026.11)
 
-1. Click **Add to HACS** (first button) to open the custom repository dialog with this repo pre-filled.
-2. Confirm category **Integration**, then download and install **Hijri Calendar**.
-3. Or click **Install integration** (second button) if the repository is already in HACS.
-4. Restart Home Assistant.
-5. Go to **Settings → Devices & services → Add integration** and search for **Hijri Calendar**.
+1. In HACS, open **Custom repositories** (⋮ menu).
+2. Add `https://github.com/oraad/hijri_calendar` with type **Integration**.
+3. Download **Hijri Calendar** and restart Home Assistant.
+4. Continue with [Configuration](#configuration).
 
-#### Manual HACS setup
-
-If the buttons above do not work (for example, without [My Home Assistant](https://my.home-assistant.io/)):
-
-1. Open **HACS → Integrations →** ⋮ **→ Custom repositories**.
-2. Add repository URL `https://github.com/oraad/hijri_calendar` with category **Integration**.
-3. Install **Hijri Calendar**, restart Home Assistant, then add the integration.
-
-HACS installs from published **GitHub releases** (`hijri_calendar.zip`), not the default branch. Enable **Show beta versions** in HACS settings to see pre-releases such as `v0.1.0-beta.x`.
-<!-- ha-marketplace:exclude-end -->
+The Marketplace and HACS install the latest published **GitHub release** (`hijri_calendar.zip`), not the default branch. Enable **Show beta versions** to see pre-releases such as `v0.1.0-beta.x`.
 
 ### Manual
 
-Copy `custom_components/hijri_calendar` into your Home Assistant `custom_components` folder and restart Home Assistant.
+1. Download `hijri_calendar.zip` from the latest [GitHub release](https://github.com/oraad/hijri_calendar/releases).
+2. Extract it to `config/custom_components/hijri_calendar/`.
+3. Restart Home Assistant.
+4. Continue with [Configuration](#configuration).
+
+<!-- ha-marketplace:exclude-end -->
+
+## Prerequisites
+
+- Home Assistant **2026.3.0** or newer.
+- A Home Assistant **location** (**Settings → System → General**). It is only needed when you choose the *After sunset* day boundary, so Home Assistant can compute sunset.
 
 ## Configuration
 
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hijri_calendar)
+
+Use the badge above, or:
+
 1. Go to **Settings → Devices & services → Add integration**.
 2. Search for **Hijri Calendar**.
-3. Choose:
-   - **Language** — integration UI, holiday names, calendar descriptions, and formatted date text (see [Supported languages](#supported-languages) below)
-   - **Day boundary**: local midnight or after sunset
+3. Fill in the form:
 
-The Hijri date sensor state stays in ISO format (`1446-10-15`) for automations. It is a text state (no `date` device class), because a Hijri date such as `1447-02-29` is not a valid Gregorian date; the Gregorian date is available in the `gregorian_date` attribute. For display, use attributes:
+**Language**
+: Language of the integration UI, holiday names, calendar descriptions and formatted date text. See [Supported languages](#supported-languages).
 
-- `formatted` — localized date with Western digits (e.g. `15 Shawwal 1446 AH` or `15 شوال 1446 هـ`)
-- `formatted_eastern` — same text with Eastern Arabic numerals (e.g. `١٥ شوال ١٤٤٦ هـ`)
+**Day boundary**
+: When the Hijri day changes: at *Local midnight* (default) or *After sunset*.
 
-### Options
+Only one Hijri Calendar entry can be configured. To change language or day boundary later, use **Reconfigure** on the integration entry.
 
-- **Day offset** (−2 to +2): shift displayed dates when your locality announces a different day than Umm al-Qura. Use the `calibrate_date` service to adjust by ±2 days or from the announced Hijri date for today.
-- **Observances calendar language** and **Islamic history calendar language**: show each calendar's event titles and descriptions in the integration language (default) or Arabic. Reference links match the selected calendar language.
-- **Month starts calendar language**: show month-start event text in the integration language (default) or any supported integration language. Reference links match the selected calendar language.
+## Configuration options
+
+Open **Settings → Devices & services → Hijri Calendar → Configure**.
+
+**Day offset**
+: −2 to +2 days. Shifts displayed dates when your locality announces a different day than Umm al-Qura. You can also set it with the `calibrate_date` or `set_day_offset` actions. Changing it reloads the integration.
+
+**Observances calendar language** and **Islamic history calendar language**
+: Show each calendar's event titles and descriptions in the integration language (default) or Arabic. Reference links match the selected language.
+
+**Month starts calendar language**
+: Show month-start event text in the integration language (default) or any supported integration language. Reference links match the selected language.
 
 ### Supported languages
 
@@ -102,76 +107,126 @@ Holiday names, config flow labels, service text, and calendar event descriptions
 
 Eastern Arabic numerals in `formatted_eastern` apply when the integration language is `ar` only.
 
-## Entities
+## Supported functionality
 
-| Entity | Description |
-|--------|-------------|
-| `sensor.hijri_date` | Today's Hijri date (ISO state; attributes include `formatted`, `formatted_eastern`, names) |
-| `sensor.holiday` | Primary active holiday id (`none`, `ramadan`, …; UI label via entity translations). Use `ids`, `names`, and `types` when multiple holidays apply |
-| `sensor.days_until_ramadan` | Days until 1 Ramadan (disabled by default) |
-| `sensor.days_until_eid_al_fitr` | Days until 1 Shawwal / Eid al-Fitr (disabled by default) |
-| `binary_sensor.ramadan` | On during Ramadan |
-| `binary_sensor.eid_al_fitr` | On on 1 Shawwal |
-| `binary_sensor.eid_al_adha` | On on 10 Dhul Hijjah |
-| `binary_sensor.hajj_season` | On during Hajj days 8–13 |
-| `calendar.hijri_events` | Religious observances (Ramadan/Hajj spans, Eids, Ashura, Laylat al-Qadr, and more) |
-| `calendar.islamic_history` | Curated Islamic milestones and conquests (recurring Hijri anniversaries) |
-| `calendar.hijri_month_starts` | First day of each Hijri month (12 events per Hijri year) |
+### Sensors
+
+**Hijri date** (`sensor.hijri_date`)
+- Description: today's Hijri date as ISO text, for example `1447-02-29`, so automations can use it.
+- Remarks: the state is text, not a `date` device class, because a Hijri date such as `1447-02-29` is not a valid Gregorian date. Attributes: `hijri_year`, `hijri_month`, `hijri_day`, `month_name`, `day_name`, `gregorian_date` (the matching Gregorian date, ISO), `formatted` (localized with Western digits, for example `15 Shawwal 1446 AH`) and `formatted_eastern` (Eastern Arabic numerals, for example `١٥ شوال ١٤٤٦ هـ`).
+
+**Holiday** (`sensor.holiday`)
+- Description: id of the primary active holiday (`none`, `ramadan`, …), shown with a localized label.
+- Remarks: attributes `ids`, `names` and `types` list all holidays when several apply.
+
+**Days in Hijri month** and **Days in Hijri year**
+- Description: length of the current Hijri month or year.
+- Remarks: disabled by default.
+
+**Days until Ramadan** and **Days until Eid al-Fitr**
+- Description: days until 1 Ramadan, or until 1 Shawwal.
+- Remarks: disabled by default.
+
+### Binary sensors
+
+**Ramadan** (`binary_sensor.ramadan`)
+- Description: on during Ramadan.
+
+**Eid al-Fitr** (`binary_sensor.eid_al_fitr`)
+- Description: on on 1 Shawwal.
+
+**Eid al-Adha** (`binary_sensor.eid_al_adha`)
+- Description: on on 10 Dhul Hijjah.
+
+**Hajj season** (`binary_sensor.hajj_season`)
+- Description: on during Hajj days 8–13 Dhul Hijjah.
 
 ### Calendars
 
-Three calendar entities appear in **Settings → Devices & services → Calendar**, the Calendar dashboard, and `calendar.get_events` automations. All use the same Umm al-Qura rules, **day offset**, and **day boundary** as the sensors.
+Three calendar entities appear under **Settings → Devices & services → Calendar**, on the Calendar dashboard, and in `calendar.get_events` automations. They use the same Umm al-Qura rules, **day offset** and **day boundary** as the sensors. A calendar entity is `on` while one of its events is ongoing (for example during Ramadan or an Eid), and events are computed off the Home Assistant event loop.
 
-**Observances** (`calendar.hijri_events`):
+**Observances** (`calendar.hijri_events`)
+- Description: religious observances: Ramadan and Hajj season as single multi-day all-day entries; Eid al-Fitr, Eid al-Adha, Ashura, Islamic New Year, Laylat al-Qadr and others on their mapped Gregorian days.
+- Remarks: events include a short description and a reference link (language follows the observances calendar language option).
 
-- **Ramadan** and **Hajj season** show as single multi-day all-day entries.
-- Other observances (Eid al-Fitr, Eid al-Adha, Ashura, Islamic New Year, Laylat al-Qadr, multi-day Eids, etc.) appear on their mapped Gregorian days.
-- Event details include a short description and a reference link (language follows the observances calendar language option).
+**Islamic history** (`calendar.islamic_history`)
+- Description: recurring anniversaries of curated milestones (Badr, conquest of Mecca, fall of Constantinople, and others).
+- Remarks: descriptions include the original AH year and a reference link (language follows the Islamic history calendar language option).
 
-**Islamic history** (`calendar.islamic_history`):
+**Month starts** (`calendar.hijri_month_starts`)
+- Description: one all-day event on the first day of each Hijri month (12 per Hijri year).
+- Remarks: summaries use localized month names where hijridate provides them (`en`, `ar`, `bn`, `tr`); other languages use English month names with localized template text. Descriptions include the AH year and a reference link.
 
-- Recurring anniversaries of curated milestones (Badr, conquest of Mecca, fall of Constantinople, and others).
-- Descriptions include the original AH year and a reference link (language follows the Islamic history calendar language option).
+## Actions
 
-**Month starts** (`calendar.hijri_month_starts`):
+The actions are available in **Developer tools → Actions** and in automations. They are registered once at startup.
 
-- One all-day event on the first day of each Hijri month (Muharram through Dhul Hijjah).
-- Summaries use localized month names where [hijridate](https://hijridate.readthedocs.io/) provides them (`en`, `ar`, `bn`, `tr`); other calendar languages use English month names with localized template text.
-- Descriptions include the AH year and a reference link (language follows the month-starts calendar language option, which supports any integration language).
+### `hijri_calendar.convert_to_hijri`
 
-**Known limitations**: Observance and history Hijri dates are indicative; scholarly sources sometimes differ (for example Laylat al-Qadr or exact battle dates). The history calendar is educational, not a scholarly authority. Umm al-Qura calculation may differ from local moon-sighting announcements—use **Day offset** or `calibrate_date` to align observances when needed.
+Convert a Gregorian date to Hijri.
 
-## Data updates
+```yaml
+action: hijri_calendar.convert_to_hijri
+data:
+  date: "2025-04-14"
+  language: "ar"
+```
 
-This integration does not poll. A coordinator refreshes data:
+### `hijri_calendar.convert_to_gregorian`
 
-- At **local midnight** every day (always).
-- At **sunset** as well when **Day boundary** is set to *After sunset*.
+Convert a Hijri date (ISO `YYYY-MM-DD`) to Gregorian.
 
-Changing **Day offset** in options reloads the integration automatically. Entity-specific timers may also refresh state at midnight or sunset.
+```yaml
+action: hijri_calendar.convert_to_gregorian
+data:
+  date: "1446-10-15"
+  language: "en"
+```
 
-Domain services (`convert_to_hijri`, etc.) are registered once at startup and remain available while Home Assistant is running.
+### `hijri_calendar.calibrate_date`
 
-## Use cases
+Calibrate **today** (per your day boundary) and save the integration day offset. Provide **either**:
 
-- Show today’s Hijri date on a dashboard using the `formatted` attribute on the Hijri date sensor.
-- Automate lights, scenes, or notifications when `binary_sensor.ramadan` turns on or when the holiday sensor becomes an Eid.
-- Align dates with a local moon-sighting announcement using **Day offset** and the `calibrate_date` service.
-- Feed `calendar.hijri_events` into the Calendar dashboard or `calendar.get_events` automations.
-- Convert arbitrary dates in scripts via `convert_to_hijri` and `convert_to_gregorian`.
+- `offset` (−2 to +2): add to the current offset (e.g. `1` bumps the stored offset by one day). The resulting stored offset must stay within −2 to +2; otherwise the action fails with an error instead of clamping it.
+- `hijri`: announced Hijri date for today (ISO); the action computes and saves the required offset. If that offset is outside −2 to +2, the action fails with an error and nothing is saved.
+
+```yaml
+# Nudge offset by one day
+action: hijri_calendar.calibrate_date
+data:
+  offset: 1
+
+# Or set from the announced Hijri date
+action: hijri_calendar.calibrate_date
+data:
+  hijri: "1446-10-15"
+  language: "en"
+```
+
+### `hijri_calendar.set_day_offset`
+
+Save a **day offset** (−2 to +2) to integration options (reloads the integration).
+
+```yaml
+action: hijri_calendar.set_day_offset
+data:
+  offset: 1
+```
+
+Both `calibrate_date` and `set_day_offset` raise a validation error when no Hijri Calendar entry is loaded. `calibrate_date` also raises one when the resulting offset is outside −2 to +2.
 
 ## Examples
 
-Ready-made automations are in [`blueprints/automation/`](blueprints/automation/). See [`blueprints/README.md`](blueprints/README.md) for how to import them.
+Ready-made automations are in [`blueprints/automation/`](https://github.com/oraad/hijri_calendar/tree/main/blueprints/automation/). See [`blueprints/README.md`](https://github.com/oraad/hijri_calendar/blob/main/blueprints/README.md) for how to import them.
 
 | Blueprint | Purpose |
 |-----------|---------|
-| [ramadan_mode.yaml](blueprints/automation/hijri_calendar/ramadan_mode.yaml) | Scene or notify when Ramadan starts |
-| [eid_greeting.yaml](blueprints/automation/hijri_calendar/eid_greeting.yaml) | Notify on Eid al-Fitr or Eid al-Adha |
-| [hijri_new_year.yaml](blueprints/automation/hijri_calendar/hijri_new_year.yaml) | Notify on 1 Muharram |
-| [daily_hijri_date.yaml](blueprints/automation/hijri_calendar/daily_hijri_date.yaml) | Daily morning Hijri date notification |
-| [iftar_reminder.yaml](blueprints/automation/hijri_calendar/iftar_reminder.yaml) | Reminder before sunset during Ramadan |
-| [calibrate_offset_helper.yaml](blueprints/automation/hijri_calendar/calibrate_offset_helper.yaml) | Adjust offset by −2..+2 via `calibrate_date` and notify |
+| [ramadan_mode.yaml](https://github.com/oraad/hijri_calendar/blob/main/blueprints/automation/hijri_calendar/ramadan_mode.yaml) | Scene or notify when Ramadan starts |
+| [eid_greeting.yaml](https://github.com/oraad/hijri_calendar/blob/main/blueprints/automation/hijri_calendar/eid_greeting.yaml) | Notify on Eid al-Fitr or Eid al-Adha |
+| [hijri_new_year.yaml](https://github.com/oraad/hijri_calendar/blob/main/blueprints/automation/hijri_calendar/hijri_new_year.yaml) | Notify on 1 Muharram |
+| [daily_hijri_date.yaml](https://github.com/oraad/hijri_calendar/blob/main/blueprints/automation/hijri_calendar/daily_hijri_date.yaml) | Daily morning Hijri date notification |
+| [iftar_reminder.yaml](https://github.com/oraad/hijri_calendar/blob/main/blueprints/automation/hijri_calendar/iftar_reminder.yaml) | Reminder before sunset during Ramadan |
+| [calibrate_offset_helper.yaml](https://github.com/oraad/hijri_calendar/blob/main/blueprints/automation/hijri_calendar/calibrate_offset_helper.yaml) | Adjust offset by −2..+2 via `calibrate_date` and notify |
 
 ### Template example
 
@@ -184,95 +239,14 @@ template:
         state: "{{ state_attr('sensor.hijri_date', 'formatted') }}"
 ```
 
-## Services
+## Data updates
 
-### `hijri_calendar.convert_to_hijri`
+This integration does not poll the internet. A coordinator refreshes data:
 
-Convert a Gregorian date to Hijri.
+- At **local midnight** every day (always).
+- At **sunset** as well when **Day boundary** is set to *After sunset*. The reference time is compared with sunset to decide the Hijri day.
 
-```yaml
-service: hijri_calendar.convert_to_hijri
-data:
-  date: "2025-04-14"
-  language: "ar"
-```
-
-### `hijri_calendar.convert_to_gregorian`
-
-Convert a Hijri date (ISO `YYYY-MM-DD`) to Gregorian.
-
-```yaml
-service: hijri_calendar.convert_to_gregorian
-data:
-  date: "1446-10-15"
-  language: "en"
-```
-
-### `hijri_calendar.calibrate_date`
-
-Calibrate **today** (per your day boundary) and save the integration day offset. Provide **either**:
-
-- `offset` (−2 to +2): add to the current offset (e.g. `1` bumps the stored offset by one day). The resulting stored offset must stay within −2 to +2; otherwise the service fails with an error instead of clamping it.
-- `hijri`: announced Hijri date for today (ISO); the service computes and saves the required offset. If that offset is outside −2 to +2, the service fails with an error and nothing is saved.
-
-```yaml
-# Nudge offset by one day
-service: hijri_calendar.calibrate_date
-data:
-  offset: 1
-
-# Or set from the announced Hijri date
-service: hijri_calendar.calibrate_date
-data:
-  hijri: "1446-10-15"
-  language: "en"
-```
-
-### `hijri_calendar.set_day_offset`
-
-Save a **day offset** (−2 to +2) to integration options (reloads the integration).
-
-```yaml
-service: hijri_calendar.set_day_offset
-data:
-  offset: 1
-```
-
-## Troubleshooting
-
-### Hijri date does not match my local announcement
-
-**Symptom:** The Hijri date sensor or calendar differs from your mosque or country’s announced date.
-
-**Resolution:**
-
-1. Call `hijri_calendar.calibrate_date` with the announced `hijri` date for today, or use `offset: 1` / `offset: -1` to nudge by a day or two.
-2. Alternatively use **Settings → Devices & services → Hijri Calendar → Configure → Day offset**, or `hijri_calendar.set_day_offset` for a direct absolute offset (−2 to +2).
-
-### Service or conversion fails with “outside the supported range”
-
-**Symptom:** Logs or UI show `date_out_of_range`.
-
-**Resolution:** Umm al-Qura via hijridate supports roughly 1924–2077 CE (1343–1500 AH). Pick a date inside that range.
-
-### Sunset boundary does not work / repair issue appears
-
-**Symptom:** With **Day boundary** set to *After sunset*, dates do not change at sunset, or **Settings → Repairs** shows a sunset warning.
-
-**Resolution:** Set **Settings → System → General → Location** so Home Assistant can compute sunset. In polar regions where sunset is undefined, switch **Day boundary** to *Local midnight* via reconfigure.
-
-### Calendar and sensors show different dates near sunset
-
-**Symptom:** Around maghrib, a binary sensor has already flipped but the calendar grid for “today” still shows the previous Hijri day.
-
-**Resolution:** Both use the same rules per Gregorian day; the calendar labels each calendar day at local midnight reference. For automations at the exact sunset transition, prefer binary sensors and the holiday sensor.
-
-## Removing the integration
-
-1. Go to **Settings → Devices & services**.
-2. Open **Hijri Calendar**.
-3. Select the menu (⋮) → **Delete**.
-4. If you installed manually (not via HACS), remove `custom_components/hijri_calendar` from your config folder and restart Home Assistant.
+Changing **Day offset** in options reloads the integration automatically. Entity-specific timers may also refresh state at midnight or sunset.
 
 ## Known limitations
 
@@ -281,11 +255,67 @@ data:
 - Sunset-based day boundary requires a valid Home Assistant location.
 - Hijri month and day names in `sensor.hijri_date` attributes follow hijridate locales (`en`, `ar`, `bn`, `tr` only). Other integration languages show English month names in those attributes while UI strings remain localized.
 - Eastern Arabic numerals (`formatted_eastern`) are used for integration language `ar` only.
+- Observance and history Hijri dates are indicative; scholarly sources sometimes differ (for example Laylat al-Qadr or exact battle dates). The history calendar is educational, not a scholarly authority.
+- Only one config entry is supported.
+- Disclaimer: dates follow the official **Umm al-Qura** calculated calendar and may differ from dates announced by local authorities based on moon sighting. Use the **day offset** option to align with your community.
 
-## Disclaimer
+## Troubleshooting
 
-This integration uses the official **Umm al-Qura** calculated calendar. It may differ from dates announced by local authorities based on moon sighting. Use the **day offset** option to align with your community when needed.
+<details>
+<summary>Hijri date does not match my local announcement</summary>
 
+**Symptom**: The Hijri date sensor or calendar differs from your mosque or country's announced date.
+
+**Description**: Umm al-Qura is calculated, while many communities follow local moon sighting.
+
+**Resolution**:
+
+1. Call `hijri_calendar.calibrate_date` with the announced `hijri` date for today, or with `offset: 1` / `offset: -1` to nudge by a day.
+2. Or use **Settings → Devices & services → Hijri Calendar → Configure → Day offset**, or `hijri_calendar.set_day_offset` for an absolute offset (−2 to +2).
+
+</details>
+
+<details>
+<summary>date_out_of_range / outside the supported range</summary>
+
+**Symptom**: Logs or UI show `date_out_of_range`.
+
+**Description**: Umm al-Qura via hijridate supports roughly 1924–2077 CE (1343–1500 AH).
+
+**Resolution**: Pick a date inside that range.
+
+</details>
+
+<details>
+<summary>Sunset boundary does not work, or a repair issue appears</summary>
+
+**Symptom**: With **Day boundary** set to *After sunset*, dates do not change at sunset, or **Settings → Repairs** shows a sunset warning.
+
+**Description**: Home Assistant cannot compute sunset without a location, or sunset is undefined (for example in polar regions).
+
+**Resolution**: Set **Settings → System → General → Location**. In polar regions, switch **Day boundary** to *Local midnight* via **Reconfigure**.
+
+</details>
+
+<details>
+<summary>Calendar and sensors show different dates near sunset</summary>
+
+**Symptom**: Around maghrib, a binary sensor has already flipped but the calendar grid for "today" still shows the previous Hijri day.
+
+**Description**: Both use the same rules per Gregorian day; the calendar labels each calendar day at local midnight reference.
+
+**Resolution**: For automations at the exact sunset transition, use the binary sensors and the holiday sensor.
+
+</details>
+
+## Removing the integration
+
+1. Go to **Settings → Devices & services**.
+2. Open **Hijri Calendar**.
+3. Select the menu (⋮) → **Delete**.
+4. Optionally remove the repository in the Marketplace (or HACS). If you installed manually, remove `custom_components/hijri_calendar` from your config folder. Then restart Home Assistant.
+
+<!-- ha-marketplace:exclude-start -->
 ## Development
 
 ```bash
@@ -316,3 +346,4 @@ Publish a **GitHub release** (not only a tag) so the [Release workflow](.github/
 ## License
 
 MIT — see [LICENSE](LICENSE).
+<!-- ha-marketplace:exclude-end -->
