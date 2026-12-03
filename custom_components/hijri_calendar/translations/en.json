@@ -183,6 +183,9 @@
     "sunset_unavailable": {
       "message": "Sunset could not be calculated. Check Home Assistant location settings."
     },
+    "no_config_entry": {
+      "message": "Hijri Calendar must be set up and loaded before changing the day offset."
+    },
     "calibrate_no_config_entry": {
       "message": "Hijri Calendar must be configured before calibrating the date."
     },

@@ -208,8 +208,8 @@ data:
 
 Calibrate **today** (per your day boundary) and save the integration day offset. Provide **either**:
 
-- `offset` (−2 to +2): add to the current offset (e.g. `1` bumps the stored offset by one day).
-- `hijri`: announced Hijri date for today (ISO); the service computes and saves the required offset.
+- `offset` (−2 to +2): add to the current offset (e.g. `1` bumps the stored offset by one day). The resulting stored offset must stay within −2 to +2; otherwise the service fails with an error instead of clamping it.
+- `hijri`: announced Hijri date for today (ISO); the service computes and saves the required offset. If that offset is outside −2 to +2, the service fails with an error and nothing is saved.
 
 ```yaml
 # Nudge offset by one day

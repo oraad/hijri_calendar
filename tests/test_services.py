@@ -5,8 +5,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 import voluptuous as vol
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.hijri_calendar.const import (
     ATTR_DATE,
@@ -64,6 +65,7 @@ async def test_calibrate_date_relative_offset(
 ) -> None:
     """Test calibrate_date applies a relative offset and persists it."""
     mock_config_entry.add_to_hass(hass)
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
     async_setup_services(hass)
 
     frozen = dt.datetime(2024, 4, 9, 12, 0, 0, tzinfo=dt.UTC)
@@ -98,6 +100,7 @@ async def test_calibrate_date_hijri_mode(
 ) -> None:
     """Test calibrate_date computes offset from announced Hijri date."""
     mock_config_entry.add_to_hass(hass)
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
     async_setup_services(hass)
 
     frozen = dt.datetime(2024, 4, 9, 12, 0, 0, tzinfo=dt.UTC)
@@ -128,7 +131,7 @@ async def test_calibrate_date_hijri_mode(
 async def test_calibrate_date_no_config_entry(hass: HomeAssistant) -> None:
     """Test calibrate_date requires a configured integration."""
     async_setup_services(hass)
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             DOMAIN,
             SERVICE_CALIBRATE_DATE,
@@ -188,6 +191,7 @@ async def test_convert_to_gregorian_invalid_date(hass: HomeAssistant) -> None:
 async def test_set_day_offset_service(hass: HomeAssistant, mock_config_entry) -> None:
     """Test set_day_offset updates config entry options."""
     mock_config_entry.add_to_hass(hass)
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
     async_setup_services(hass)
 
     with patch.object(
@@ -203,3 +207,43 @@ async def test_set_day_offset_service(hass: HomeAssistant, mock_config_entry) ->
         )
 
     assert mock_config_entry.options["offset_days"] == 2
+
+
+async def test_set_day_offset_without_loaded_entry_raises(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """Test set_day_offset reports a missing or unloaded config entry."""
+    mock_config_entry.add_to_hass(hass)  # added but not loaded
+    async_setup_services(hass)
+
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN, SERVICE_SET_DAY_OFFSET, {ATTR_OFFSET: 1}, blocking=True
+        )
+
+    assert err.value.translation_key == "no_config_entry"
+    assert CONF_OFFSET_DAYS not in mock_config_entry.options
+
+
+async def test_calibrate_relative_offset_out_of_range_raises(
+    hass: HomeAssistant, mock_config_entry
+) -> None:
+    """Test a relative calibration that leaves the range raises, not clamps."""
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={CONF_OFFSET_DAYS: 2}
+    )
+    async_setup_services(hass)
+
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_CALIBRATE_DATE,
+            {ATTR_OFFSET: 1},
+            blocking=True,
+            return_response=True,
+        )
+
+    assert err.value.translation_key == "calibrate_offset_out_of_range"
+    assert mock_config_entry.options[CONF_OFFSET_DAYS] == 2
