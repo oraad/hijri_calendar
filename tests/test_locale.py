@@ -1,5 +1,8 @@
 """Test localization helpers."""
 
+import threading
+from unittest.mock import patch
+
 import pytest
 from hijridate import Hijri
 from homeassistant.helpers import translation
@@ -15,6 +18,7 @@ from custom_components.hijri_calendar.locale import (
     format_hijri_display,
     holiday_display_name,
     holiday_type_display_name,
+    preload_calendar_content,
     to_eastern_arabic_numerals,
 )
 
@@ -106,3 +110,21 @@ async def test_holiday_type_eid_arabic(hass) -> None:
         hass, "ar", "entity", integrations=[DOMAIN]
     )
     assert holiday_type_display_name(hass, TYPE_EID, "ar") == "عيد"
+
+
+async def test_calendar_content_preloaded_in_executor(hass, mock_config_entry) -> None:
+    """Test setup warms the calendar content cache off the event loop."""
+    threads: list[int] = []
+    real = preload_calendar_content
+
+    def spy(languages) -> None:
+        threads.append(threading.get_ident())
+        real(languages)
+
+    mock_config_entry.add_to_hass(hass)
+    with patch("custom_components.hijri_calendar.preload_calendar_content", spy):
+        assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert threads
+    assert threading.get_ident() not in threads

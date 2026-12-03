@@ -20,6 +20,7 @@ from .const import (
     HijriLanguage,
 )
 from .coordinator import HijriCalendarUpdateCoordinator
+from .locale import preload_calendar_content
 from .repairs import async_clear_sunset_repairs
 from .services import async_setup_services
 
@@ -56,6 +57,8 @@ async def _preload_calendar_languages(
             str(options.get(option_key, DEFAULT_CALENDAR_LANGUAGE)),
         )
         languages.add(resolved)
+    # Read the bundled calendar JSON in the executor, not on first use in the loop.
+    await hass.async_add_executor_job(preload_calendar_content, languages)
     for language in languages:
         await translation.async_get_translations(
             hass, language, "entity", integrations=[DOMAIN]
