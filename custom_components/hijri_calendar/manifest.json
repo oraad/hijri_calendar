@@ -1,6 +1,7 @@
 {
   "domain": "hijri_calendar",
   "name": "Hijri Calendar",
+  "categories": ["productivity_information.calendars_todos"],
   "codeowners": ["@oraad"],
   "config_flow": true,
   "documentation": "https://github.com/oraad/hijri_calendar",

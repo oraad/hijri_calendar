@@ -1,6 +1,8 @@
 name: Test
 
 on:
+  schedule:
+    - cron: "0 5 * * 1"
   push:
     branches:
       - main
@@ -44,6 +46,8 @@ jobs:
   pytest-latest:
     name: Pytest (latest Home Assistant)
     runs-on: ubuntu-latest
+    # Early warning for Home Assistant changes; must not block merges.
+    continue-on-error: true
     steps:
       - name: Checkout the repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0

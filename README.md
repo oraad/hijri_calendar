@@ -2,9 +2,11 @@
 
 Home Assistant custom integration for the Islamic (Hijri) calendar using the [Umm al-Qura](https://hijridate.readthedocs.io/) calendar via [hijridate](https://pypi.org/project/hijridate/).
 
+<!-- ha-marketplace:exclude-start -->
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+<!-- ha-marketplace:exclude-end -->
 [![homeassistant](https://img.shields.io/badge/Home%20Assistant-2026.3.0+-blue.svg)](https://www.home-assistant.io/)
-[![quality scale](https://img.shields.io/badge/quality%20scale-platinum-99d0ff.svg)](https://www.home-assistant.io/docs/quality_scale/)
+[![quality scale](https://img.shields.io/badge/quality%20scale-platinum%20(self--assessed)-99d0ff.svg)](https://www.home-assistant.io/docs/quality_scale/)
 
 ## Features
 
@@ -19,9 +21,10 @@ Home Assistant custom integration for the Islamic (Hijri) calendar using the [Um
 
 ### Prerequisites
 
-- [HACS](https://hacs.xyz/) installed
 - Home Assistant **2026.3.0** or newer
+- [HACS](https://hacs.xyz/) installed (only for the HACS install below)
 
+<!-- ha-marketplace:exclude-start -->
 ### HACS (recommended)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=oraad&repository=hijri_calendar&category=integration)
@@ -43,6 +46,7 @@ If the buttons above do not work (for example, without [My Home Assistant](https
 3. Install **Hijri Calendar**, restart Home Assistant, then add the integration.
 
 HACS installs from published **GitHub releases** (`hijri_calendar.zip`), not the default branch. Enable **Show beta versions** in HACS settings to see pre-releases such as `v0.1.0-beta.x`.
+<!-- ha-marketplace:exclude-end -->
 
 ### Manual
 
@@ -293,7 +297,7 @@ scripts/develop
 
 ### Integration quality scale
 
-This integration targets the Home Assistant [Integration Quality Scale](https://www.home-assistant.io/docs/quality_scale/) **Platinum** tier. Progress is tracked in [`quality_scale.yaml`](custom_components/hijri_calendar/quality_scale.yaml).
+This integration is **self-assessed** against the Home Assistant [Integration Quality Scale](https://www.home-assistant.io/docs/quality_scale/) **Platinum** tier checklist; it has not been officially reviewed or graded by Home Assistant. Progress is tracked in [`quality_scale.yaml`](custom_components/hijri_calendar/quality_scale.yaml).
 
 ### Brand assets
 
