@@ -6,6 +6,12 @@
       },
       "holiday": {
         "default": "mdi:star-crescent"
+      },
+      "days_until_ramadan": {
+        "default": "mdi:calendar-clock"
+      },
+      "days_until_eid_al_fitr": {
+        "default": "mdi:calendar-clock"
       }
     },
     "calendar": {

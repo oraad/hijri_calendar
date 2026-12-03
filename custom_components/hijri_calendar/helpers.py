@@ -222,3 +222,14 @@ def next_sunset(hass: HomeAssistant) -> dt.datetime | None:
             return None
         return dt_util.as_local(event_date)
     return sunset
+
+
+def next_local_midnight(now: dt.datetime | None = None) -> dt.datetime:
+    """
+    Return the start of the next local day.
+
+    Uses local date arithmetic instead of adding 24 hours, which is correct on
+    days where the clocks change.
+    """
+    today = (now or dt_util.now()).date()
+    return dt_util.start_of_local_day(today + dt.timedelta(days=1))

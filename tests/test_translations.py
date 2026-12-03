@@ -80,3 +80,39 @@ def test_month_start_calendar_translations_in_all_language_files() -> None:
         assert "{month}" in month_starts["summary_template"], path.name
         assert "{month}" in month_starts["description_template"], path.name
         assert HTTPS_URL.match(month_starts["reference_url"]), path.name
+
+
+def test_every_entity_translation_key_has_an_icon() -> None:
+    """Entity icons live in icons.json, so every translated entity needs one."""
+    from custom_components.hijri_calendar.binary_sensor import (
+        BINARY_SENSORS,
+    )
+    from custom_components.hijri_calendar.calendar import (
+        HISTORY_CALENDAR_DESCRIPTION,
+        MONTH_STARTS_CALENDAR_DESCRIPTION,
+        OBSERVANCES_CALENDAR_DESCRIPTION,
+    )
+    from custom_components.hijri_calendar.sensor import (
+        INFO_SENSORS,
+    )
+
+    icons = _load(COMPONENT / "icons.json")["entity"]
+    for platform, descriptions in (
+        ("sensor", INFO_SENSORS),
+        ("binary_sensor", BINARY_SENSORS),
+        (
+            "calendar",
+            (
+                OBSERVANCES_CALENDAR_DESCRIPTION,
+                HISTORY_CALENDAR_DESCRIPTION,
+                MONTH_STARTS_CALENDAR_DESCRIPTION,
+            ),
+        ),
+    ):
+        for description in descriptions:
+            assert description.icon is None, description.key
+            has_icon = description.translation_key in icons[platform]
+            # Entities without a special icon (days_in_*) use the platform default.
+            if description.key in ("days_in_month", "days_in_year"):
+                continue
+            assert has_icon, f"{platform}.{description.translation_key}"

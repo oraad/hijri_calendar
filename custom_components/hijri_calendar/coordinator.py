@@ -30,6 +30,7 @@ from .data import HijriCalendarConfigEntry, HijriCalendarData
 from .helpers import (
     async_gregorian_to_hijri,
     async_resolve_effective_gregorian_date,
+    next_local_midnight,
     next_sunset,
 )
 from .next_events import (
@@ -132,7 +133,7 @@ class HijriCalendarUpdateCoordinator(DataUpdateCoordinator[HijriCalendarData]):
         )
         hijri = await async_gregorian_to_hijri(self.hass, effective_gdate)
 
-        next_midnight = dt_util.start_of_local_day() + dt.timedelta(days=1)
+        next_midnight = next_local_midnight()
         _LOGGER.debug(
             "Updated Hijri date: %s (Gregorian %s), next refresh at %s",
             hijri.isoformat(),

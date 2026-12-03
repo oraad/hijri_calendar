@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 from .const import ATTRIBUTION, DAY_BOUNDARY_SUNSET, DOMAIN
 from .coordinator import HijriCalendarUpdateCoordinator
 from .data import HijriCalendarConfigEntry
-from .helpers import next_sunset
+from .helpers import next_local_midnight, next_sunset
 
 
 class HijriCalendarEntity(CoordinatorEntity[HijriCalendarUpdateCoordinator]):
@@ -65,7 +65,7 @@ class HijriCalendarEntity(CoordinatorEntity[HijriCalendarUpdateCoordinator]):
     def _schedule_update(self) -> None:
         """Schedule the next entity-specific update."""
         now = dt_util.now()
-        update = dt_util.start_of_local_day() + dt.timedelta(days=1)
+        update = next_local_midnight()
 
         for update_time in self._update_times():
             if update_time is not None and now < update_time < update:

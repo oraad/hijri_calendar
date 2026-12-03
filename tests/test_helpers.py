@@ -15,6 +15,7 @@ from custom_components.hijri_calendar.helpers import (
     format_hijri_dict,
     gregorian_to_hijri,
     hijri_to_gregorian,
+    next_local_midnight,
     parse_hijri_date,
     resolve_effective_gregorian_date,
 )
@@ -158,3 +159,33 @@ def test_scan_days_sunset_today_and_tomorrow_differ(
         SUNSET_TODAY + dt.timedelta(days=1),
     ]
     assert days[1].hijri_day != days[0].hijri_day
+
+
+@pytest.mark.parametrize(
+    ("zone", "now", "expected_utc"),
+    [
+        ("Asia/Beirut", "2026-03-27T10:00:00+00:00", "2026-03-27T22:00:00+00:00"),
+        # Lebanon springs forward at 00:00 on 2026-03-29: midnight does not exist,
+        # the day starts at 01:00 local (22:00 UTC the day before).
+        ("Asia/Beirut", "2026-03-28T10:00:00+00:00", "2026-03-28T22:00:00+00:00"),
+        ("Asia/Beirut", "2026-03-29T10:00:00+00:00", "2026-03-29T21:00:00+00:00"),
+        # Europe/London falls back on 2026-10-25 (25-hour day).
+        ("Europe/London", "2026-10-25T12:00:00+00:00", "2026-10-26T00:00:00+00:00"),
+        ("Europe/London", "2026-10-24T12:00:00+00:00", "2026-10-24T23:00:00+00:00"),
+    ],
+)
+async def test_next_local_midnight_on_dst_days(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    zone: str,
+    now: str,
+    expected_utc: str,
+) -> None:
+    """Test the next local midnight is the next local date's start, DST or not."""
+    await hass.config.async_set_time_zone(zone)
+    freezer.move_to(now)
+
+    midnight = next_local_midnight()
+
+    assert midnight.astimezone(dt.UTC) == dt.datetime.fromisoformat(expected_utc)
+    assert midnight.date() == dt_util.now().date() + dt.timedelta(days=1)

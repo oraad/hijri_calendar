@@ -36,25 +36,21 @@ BINARY_SENSORS: tuple[HijriCalendarBinarySensorDescription, ...] = (
     HijriCalendarBinarySensorDescription(
         key="ramadan",
         translation_key="ramadan",
-        icon="mdi:moon-waning-crescent",
         is_on_fn=lambda data: EVENT_RAMADAN in _active_events(data),
     ),
     HijriCalendarBinarySensorDescription(
         key="eid_al_fitr",
         translation_key="eid_al_fitr",
-        icon="mdi:star-crescent",
         is_on_fn=lambda data: EVENT_EID_AL_FITR in _active_events(data),
     ),
     HijriCalendarBinarySensorDescription(
         key="eid_al_adha",
         translation_key="eid_al_adha",
-        icon="mdi:star-crescent",
         is_on_fn=lambda data: EVENT_EID_AL_ADHA in _active_events(data),
     ),
     HijriCalendarBinarySensorDescription(
         key="hajj_season",
         translation_key="hajj_season",
-        icon="mdi:kaaba",
         is_on_fn=lambda data: EVENT_HAJJ_SEASON in _active_events(data),
     ),
 )
@@ -79,7 +75,6 @@ async def async_setup_entry(
 class HijriCalendarBinarySensor(HijriCalendarSunsetEntity, BinarySensorEntity):
     """Representation of a Hijri calendar binary sensor."""
 
-    _attr_entity_category = None
     entity_description: HijriCalendarBinarySensorDescription
 
     @property
