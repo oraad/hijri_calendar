@@ -62,7 +62,7 @@ jobs:
       - name: Install test dependencies (latest HA)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install colorlog==6.10.1 hijridate==2.6.0
+          python -m pip install colorlog==6.12.0 hijridate==2.6.0
           python -m pip install pytest-homeassistant-custom-component
 
       - name: Log Home Assistant version
