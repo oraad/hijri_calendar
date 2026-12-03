@@ -21,7 +21,7 @@ from .const import (
 )
 from .coordinator import HijriCalendarUpdateCoordinator
 from .locale import preload_calendar_content
-from .repairs import async_clear_sunset_repairs
+from .repairs import ISSUES_SUPPORT_CONFIG_ENTRY, async_clear_sunset_repairs
 from .services import async_setup_services
 
 if TYPE_CHECKING:
@@ -97,5 +97,14 @@ async def async_unload_entry(
         config_entry, PLATFORMS
     ):
         await config_entry.runtime_data.async_shutdown()
-        async_clear_sunset_repairs(hass, config_entry)
+        if not ISSUES_SUPPORT_CONFIG_ENTRY:
+            # Entry-bound issues are removed by Home Assistant with the entry.
+            async_clear_sunset_repairs(hass, config_entry)
     return unload_ok
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, config_entry: HijriCalendarConfigEntry
+) -> None:
+    """Remove repair issues when the config entry is deleted."""
+    async_clear_sunset_repairs(hass, config_entry)

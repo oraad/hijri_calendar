@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import issue_registry as ir
@@ -14,6 +15,12 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 ISSUE_SUNSET_UNAVAILABLE = "sunset_unavailable"
+
+# Issues can be bound to a config entry (and are then removed with it) only on
+# newer Home Assistant releases; the minimum supported version lacks it.
+ISSUES_SUPPORT_CONFIG_ENTRY = (
+    "config_entry_id" in inspect.signature(ir.async_create_issue).parameters
+)
 
 
 def _issue_id(entry_id: str) -> str:
@@ -39,6 +46,11 @@ async def async_update_sunset_repairs(
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key=ISSUE_SUNSET_UNAVAILABLE,
+            **(
+                {"config_entry_id": config_entry.entry_id}
+                if ISSUES_SUPPORT_CONFIG_ENTRY
+                else {}
+            ),
         )
         return
 
@@ -48,5 +60,5 @@ async def async_update_sunset_repairs(
 def async_clear_sunset_repairs(
     hass: HomeAssistant, config_entry: HijriCalendarConfigEntry
 ) -> None:
-    """Remove sunset repair issues when the integration unloads."""
+    """Remove the sunset repair issue of a config entry."""
     ir.async_delete_issue(hass, DOMAIN, _issue_id(config_entry.entry_id))
