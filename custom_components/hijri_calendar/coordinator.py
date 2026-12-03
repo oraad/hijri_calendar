@@ -32,6 +32,12 @@ from .helpers import (
     async_resolve_effective_gregorian_date,
     next_sunset,
 )
+from .next_events import (
+    KEY_HISTORY,
+    KEY_MONTH_STARTS,
+    KEY_OBSERVANCES,
+    compute_next_events,
+)
 from .repairs import async_update_sunset_repairs
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,7 +47,6 @@ class HijriCalendarUpdateCoordinator(DataUpdateCoordinator[HijriCalendarData]):
     """Coordinator for Hijri calendar data."""
 
     config_entry: HijriCalendarConfigEntry
-    _attr_should_poll = False
 
     def __init__(
         self,
@@ -154,12 +159,26 @@ class HijriCalendarUpdateCoordinator(DataUpdateCoordinator[HijriCalendarData]):
 
         await async_update_sunset_repairs(self.hass, self.config_entry)
 
+        next_events = await self.hass.async_add_executor_job(
+            compute_next_events,
+            self.hass,
+            self.day_boundary,
+            self.offset_days,
+            {
+                KEY_OBSERVANCES: self.observances_display_language,
+                KEY_HISTORY: self.history_display_language,
+                KEY_MONTH_STARTS: self.month_starts_display_language,
+            },
+            dt_util.now(),
+        )
+
         return HijriCalendarData(
             language=self.language,
             day_boundary=self.day_boundary,
             offset_days=self.offset_days,
             gregorian_date=effective_gdate,
             hijri=hijri,
+            next_events=next_events,
         )
 
     async def async_shutdown(self) -> None:

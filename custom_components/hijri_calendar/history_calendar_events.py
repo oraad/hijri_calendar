@@ -7,7 +7,12 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.calendar import CalendarEvent
 
-from .calendar_common import CalendarEventConfig, clamp_range, scan_days
+from .calendar_common import (
+    CalendarEventConfig,
+    DayObservances,
+    clamp_range,
+    scan_days,
+)
 from .const import DOMAIN
 from .historical_events import events_by_hijri_date
 from .locale import build_history_description, calendar_history_name
@@ -21,10 +26,13 @@ def build_history_calendar_events(
     config: CalendarEventConfig,
     start_date: dt.datetime,
     end_date: dt.datetime,
+    *,
+    days: list[DayObservances] | None = None,
 ) -> list[CalendarEvent]:
     """Build history calendar events for the requested Gregorian datetime range."""
     start, end = clamp_range(start_date, end_date)
-    days = scan_days(hass, config.day_boundary, config.offset_days, start, end)
+    if days is None:
+        days = scan_days(hass, config.day_boundary, config.offset_days, start, end)
     history_index = events_by_hijri_date()
     events: list[CalendarEvent] = []
     language = config.display_language

@@ -103,7 +103,10 @@ async def test_hijri_date_attributes(hass, setup_integration) -> None:
     assert "hijri_year" in state.attributes
 
 
-@pytest.mark.parametrize(("year", "month", "day"), [(1447, 2, 29), (1446, 2, 30), (1446, 12, 29), (1447, 1, 1)])
+@pytest.mark.parametrize(
+    ("year", "month", "day"),
+    [(1447, 2, 29), (1446, 2, 30), (1446, 12, 29), (1447, 1, 1)],
+)
 async def test_date_sensor_state_is_hijri_iso(
     hass, setup_integration, year: int, month: int, day: int
 ) -> None:
