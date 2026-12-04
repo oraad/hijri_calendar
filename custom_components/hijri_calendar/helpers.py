@@ -126,9 +126,15 @@ def format_gregorian_dict(
     }
 
 
-def is_after_sunset(hass: HomeAssistant, on_date: dt.date | None = None) -> bool:
-    """Return True if the current local time is after sunset."""
-    today = on_date or dt_util.now().date()
+def is_after_sunset(
+    hass: HomeAssistant,
+    on_date: dt.date | None = None,
+    *,
+    now: dt.datetime | None = None,
+) -> bool:
+    """Return True if now (default: the current local time) is after sunset."""
+    now = now or dt_util.now()
+    today = on_date or now.date()
     event_date = get_astral_event_date(hass, SUN_EVENT_SUNSET, today)
     if event_date is None:
         raise HomeAssistantError(
@@ -136,7 +142,7 @@ def is_after_sunset(hass: HomeAssistant, on_date: dt.date | None = None) -> bool
             translation_key="sunset_unavailable",
         )
     sunset = dt_util.as_local(event_date)
-    return dt_util.now() > sunset
+    return now > sunset
 
 
 def gregorian_to_date(gregorian: Gregorian) -> dt.date:
@@ -190,7 +196,7 @@ def resolve_effective_gregorian_date(
     base_date = now.date()
 
     if day_boundary == DAY_BOUNDARY_SUNSET:
-        if is_after_sunset(hass, base_date):
+        if is_after_sunset(hass, base_date, now=now):
             base_date += dt.timedelta(days=1)
     elif day_boundary != DAY_BOUNDARY_MIDNIGHT:
         msg = f"Unknown day boundary: {day_boundary}"
@@ -216,3 +222,14 @@ def next_sunset(hass: HomeAssistant) -> dt.datetime | None:
             return None
         return dt_util.as_local(event_date)
     return sunset
+
+
+def next_local_midnight(now: dt.datetime | None = None) -> dt.datetime:
+    """
+    Return the start of the next local day.
+
+    Uses local date arithmetic instead of adding 24 hours, which is correct on
+    days where the clocks change.
+    """
+    today = (now or dt_util.now()).date()
+    return dt_util.start_of_local_day(today + dt.timedelta(days=1))

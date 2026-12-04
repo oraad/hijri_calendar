@@ -20,7 +20,8 @@ from .const import (
     HijriLanguage,
 )
 from .coordinator import HijriCalendarUpdateCoordinator
-from .repairs import async_clear_sunset_repairs
+from .locale import preload_calendar_content
+from .repairs import ISSUES_SUPPORT_CONFIG_ENTRY, async_clear_sunset_repairs
 from .services import async_setup_services
 
 if TYPE_CHECKING:
@@ -56,6 +57,8 @@ async def _preload_calendar_languages(
             str(options.get(option_key, DEFAULT_CALENDAR_LANGUAGE)),
         )
         languages.add(resolved)
+    # Read the bundled calendar JSON in the executor, not on first use in the loop.
+    await hass.async_add_executor_job(preload_calendar_content, languages)
     for language in languages:
         await translation.async_get_translations(
             hass, language, "entity", integrations=[DOMAIN]
@@ -94,5 +97,14 @@ async def async_unload_entry(
         config_entry, PLATFORMS
     ):
         await config_entry.runtime_data.async_shutdown()
-        async_clear_sunset_repairs(hass, config_entry)
+        if not ISSUES_SUPPORT_CONFIG_ENTRY:
+            # Entry-bound issues are removed by Home Assistant with the entry.
+            async_clear_sunset_repairs(hass, config_entry)
     return unload_ok
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, config_entry: HijriCalendarConfigEntry
+) -> None:
+    """Remove repair issues when the config entry is deleted."""
+    async_clear_sunset_repairs(hass, config_entry)

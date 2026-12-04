@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from hijridate import Hijri
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -104,7 +105,8 @@ def scan_days(
     while current <= end:
         try:
             hijri, _ = effective_hijri(hass, day_boundary, offset_days, current)
-        except Exception:  # noqa: BLE001 - skip days outside hijridate range
+        except HomeAssistantError, OverflowError, ValueError:
+            # Skip days outside the hijridate range or without a sunset.
             current += dt.timedelta(days=1)
             continue
         holidays = tuple(get_holidays(hijri))

@@ -30,7 +30,14 @@ from .data import HijriCalendarConfigEntry, HijriCalendarData
 from .helpers import (
     async_gregorian_to_hijri,
     async_resolve_effective_gregorian_date,
+    next_local_midnight,
     next_sunset,
+)
+from .next_events import (
+    KEY_HISTORY,
+    KEY_MONTH_STARTS,
+    KEY_OBSERVANCES,
+    compute_next_events,
 )
 from .repairs import async_update_sunset_repairs
 
@@ -41,7 +48,6 @@ class HijriCalendarUpdateCoordinator(DataUpdateCoordinator[HijriCalendarData]):
     """Coordinator for Hijri calendar data."""
 
     config_entry: HijriCalendarConfigEntry
-    _attr_should_poll = False
 
     def __init__(
         self,
@@ -127,7 +133,7 @@ class HijriCalendarUpdateCoordinator(DataUpdateCoordinator[HijriCalendarData]):
         )
         hijri = await async_gregorian_to_hijri(self.hass, effective_gdate)
 
-        next_midnight = dt_util.start_of_local_day() + dt.timedelta(days=1)
+        next_midnight = next_local_midnight()
         _LOGGER.debug(
             "Updated Hijri date: %s (Gregorian %s), next refresh at %s",
             hijri.isoformat(),
@@ -154,12 +160,26 @@ class HijriCalendarUpdateCoordinator(DataUpdateCoordinator[HijriCalendarData]):
 
         await async_update_sunset_repairs(self.hass, self.config_entry)
 
+        next_events = await self.hass.async_add_executor_job(
+            compute_next_events,
+            self.hass,
+            self.day_boundary,
+            self.offset_days,
+            {
+                KEY_OBSERVANCES: self.observances_display_language,
+                KEY_HISTORY: self.history_display_language,
+                KEY_MONTH_STARTS: self.month_starts_display_language,
+            },
+            dt_util.now(),
+        )
+
         return HijriCalendarData(
             language=self.language,
             day_boundary=self.day_boundary,
             offset_days=self.offset_days,
             gregorian_date=effective_gdate,
             hijri=hijri,
+            next_events=next_events,
         )
 
     async def async_shutdown(self) -> None:

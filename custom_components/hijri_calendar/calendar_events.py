@@ -10,6 +10,7 @@ from homeassistant.helpers.translation import async_get_cached_translations
 
 from .calendar_common import (
     CalendarEventConfig,
+    DayObservances,
     clamp_range,
     merge_span_days,
     scan_days,
@@ -56,10 +57,13 @@ def build_calendar_events(
     config: CalendarEventConfig,
     start_date: dt.datetime,
     end_date: dt.datetime,
+    *,
+    days: list[DayObservances] | None = None,
 ) -> list[CalendarEvent]:
     """Build calendar events for the requested Gregorian datetime range."""
     start, end = clamp_range(start_date, end_date)
-    days = scan_days(hass, config.day_boundary, config.offset_days, start, end)
+    if days is None:
+        days = scan_days(hass, config.day_boundary, config.offset_days, start, end)
     events: list[CalendarEvent] = []
     language = config.display_language
 

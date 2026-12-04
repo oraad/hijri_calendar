@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
-
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -38,13 +36,10 @@ INFO_SENSORS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
         key="date",
         translation_key="hijri_date",
-        icon="mdi:calendar-star",
-        device_class=SensorDeviceClass.DATE,
     ),
     SensorEntityDescription(
         key="holiday",
         translation_key="holiday",
-        icon="mdi:star-crescent",
         device_class=SensorDeviceClass.ENUM,
         options=HOLIDAY_SENSOR_OPTIONS,
     ),
@@ -63,24 +58,24 @@ INFO_SENSORS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
         key="days_until_ramadan",
         translation_key="days_until_ramadan",
-        icon="mdi:calendar-clock",
         entity_registry_enabled_default=False,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="days_until_eid_al_fitr",
         translation_key="days_until_eid_al_fitr",
-        icon="mdi:calendar-clock",
         entity_registry_enabled_default=False,
         state_class=SensorStateClass.MEASUREMENT,
     ),
 )
 
 
-def _native_value(data: HijriCalendarData, key: str) -> dt.date | str | int:
+def _native_value(data: HijriCalendarData, key: str) -> str | int:
     """Return native state for a sensor key."""
     if key == "date":
-        return dt.date(data.hijri.year, data.hijri.month, data.hijri.day)
+        # A Hijri date is not a Gregorian date (e.g. 1447-02-29), so it is
+        # exposed as its ISO text instead of a date-class state.
+        return data.hijri.isoformat()
     if key == "holiday":
         holidays = get_holidays(data.hijri)
         return HOLIDAY_NONE if not holidays else holidays[0].id
@@ -154,11 +149,10 @@ async def async_setup_entry(
 class HijriCalendarSensor(HijriCalendarSunsetEntity, SensorEntity):
     """Representation of a Hijri calendar sensor."""
 
-    _attr_entity_category = None
     entity_description: SensorEntityDescription
 
     @property
-    def native_value(self) -> dt.date | str | int:
+    def native_value(self) -> str | int:
         """Return the state of the sensor."""
         return _native_value(self.coordinator.data, self.entity_description.key)
 

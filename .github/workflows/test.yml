@@ -1,6 +1,8 @@
 name: Test
 
 on:
+  schedule:
+    - cron: "0 5 * * 1"
   push:
     branches:
       - main
@@ -14,20 +16,26 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   pytest:
     name: Pytest (pinned HA)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14.2"
+          # Home Assistant 2026.3.1 needs Python >= 3.14.2; any 3.14.x qualifies. An
+          # exact 3.14.2 is not available on current runner images (Ubuntu 26.04).
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements.txt
 
@@ -44,12 +52,17 @@ jobs:
   pytest-latest:
     name: Pytest (latest Home Assistant)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Early warning for Home Assistant changes; must not block merges.
+    continue-on-error: true
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
@@ -58,7 +71,7 @@ jobs:
       - name: Install test dependencies (latest HA)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install colorlog==6.10.1 hijridate==2.6.0
+          python -m pip install colorlog==6.12.0 hijridate==2.6.0
           python -m pip install pytest-homeassistant-custom-component
 
       - name: Log Home Assistant version

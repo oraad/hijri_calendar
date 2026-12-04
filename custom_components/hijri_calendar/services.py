@@ -15,7 +15,7 @@ from homeassistant.core import (
     SupportsResponse,
     callback,
 )
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import LanguageSelector, LanguageSelectorConfig
 
@@ -99,8 +99,8 @@ SET_DAY_OFFSET_SCHEMA = vol.Schema(
 
 
 def _get_config_entry(hass: HomeAssistant) -> HijriCalendarConfigEntry | None:
-    """Return the Hijri Calendar config entry if configured."""
-    entries = hass.config_entries.async_entries(DOMAIN)
+    """Return the loaded Hijri Calendar config entry if there is one."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
     if not entries:
         return None
     return entries[0]
@@ -122,6 +122,21 @@ def _get_config_defaults(hass: HomeAssistant) -> tuple[str, int, str]:
 def _clamp_offset(offset: int) -> int:
     """Clamp offset to integration options range."""
     return max(OFFSET_DAYS_MIN, min(OFFSET_DAYS_MAX, offset))
+
+
+def _validate_offset(offset: int) -> int:
+    """Return the offset, or raise when it is outside the supported range."""
+    if not OFFSET_DAYS_MIN <= offset <= OFFSET_DAYS_MAX:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="calibrate_offset_out_of_range",
+            translation_placeholders={
+                "offset": str(offset),
+                "min": str(OFFSET_DAYS_MIN),
+                "max": str(OFFSET_DAYS_MAX),
+            },
+        )
+    return offset
 
 
 async def _async_set_offset(
@@ -189,18 +204,7 @@ async def _async_resolve_hijri_calibrated_offset(
     computed = await async_compute_offset_for_hijri_today(
         hass, day_boundary, target_hijri
     )
-    new_offset = _clamp_offset(computed)
-    if new_offset != computed:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="calibrate_offset_out_of_range",
-            translation_placeholders={
-                "offset": str(computed),
-                "min": str(OFFSET_DAYS_MIN),
-                "max": str(OFFSET_DAYS_MAX),
-            },
-        )
-    return new_offset
+    return _validate_offset(computed)
 
 
 async def _async_calibrate_date(
@@ -209,7 +213,7 @@ async def _async_calibrate_date(
     """Calibrate integration day offset from relative tweak or Hijri date."""
     entry = _get_config_entry(hass)
     if entry is None:
-        raise HomeAssistantError(
+        raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="calibrate_no_config_entry",
         )
@@ -219,7 +223,7 @@ async def _async_calibrate_date(
     previous_offset = current_offset
 
     if ATTR_OFFSET in call.data:
-        new_offset = _clamp_offset(current_offset + call.data[ATTR_OFFSET])
+        new_offset = _validate_offset(current_offset + call.data[ATTR_OFFSET])
     else:
         new_offset = await _async_resolve_hijri_calibrated_offset(
             hass, call, day_boundary
@@ -243,7 +247,10 @@ async def _async_set_day_offset(hass: HomeAssistant, call: ServiceCall) -> None:
     """Persist day offset to the config entry options."""
     entry = _get_config_entry(hass)
     if entry is None:
-        return
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="no_config_entry",
+        )
     await _async_set_offset(hass, entry, call.data[ATTR_OFFSET])
 
 
@@ -252,7 +259,7 @@ def _register_service(
     service: str,
     handler: Callable[[ServiceCall], Awaitable[Any]],
     *,
-    schema: vol.Schema,
+    schema: vol.Schema | vol.Any,
     supports_response: SupportsResponse | None = None,
 ) -> None:
     """Register a service if it is not already registered."""

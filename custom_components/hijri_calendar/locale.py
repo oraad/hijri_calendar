@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final
@@ -47,6 +48,12 @@ def _load_calendar_content(language: HijriLanguage) -> dict[str, Any]:
         path = _CALENDAR_CONTENT_DIR / "en.json"
     with path.open(encoding="utf-8") as file:
         return json.load(file)
+
+
+def preload_calendar_content(languages: Iterable[HijriLanguage]) -> None:
+    """Load (and cache) bundled calendar text; blocking, run in the executor."""
+    for language in languages:
+        _load_calendar_content(language)
 
 
 @callback
